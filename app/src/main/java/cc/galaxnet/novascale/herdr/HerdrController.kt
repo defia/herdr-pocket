@@ -292,8 +292,27 @@ internal data class HerdrState(
         }
 }
 
-internal data class HerdrSessionSummary(val key: String, val hostName: String, val sessionName: String,
-    val connected: Boolean, val busy: Boolean, val core: Boolean = false, val directoryName: String? = null)
+internal data class HerdrSessionSummary(
+    val key: String, val hostName: String, val sessionName: String,
+    val connected: Boolean, val busy: Boolean, val core: Boolean = false, val directoryName: String? = null,
+    val target: HerdrCoreTarget? = null, val canClose: Boolean = true,
+) {
+    val rowKey get() = "${key.length}:$key/${target?.terminalId.orEmpty()}"
+}
+
+internal fun HerdrState.homeSessions(key: String, hostName: String, core: Boolean): List<HerdrSessionSummary> {
+    val inventory = coreInventory?.takeIf { core && (connected || choosingSession) }
+    if (inventory != null && inventory.terminals.isNotEmpty()) {
+        return inventory.terminals.map { terminal ->
+            val target = HerdrCoreTarget(inventory.coreId, terminal.id, terminal.machineCoreId)
+            HerdrSessionSummary(key, hostName, terminal.label, connected = true, busy = busy, core = true,
+                directoryName = terminal.directoryName, target = target, canClose = target == coreTarget)
+        }
+    }
+    return sessionName?.let {
+        listOf(HerdrSessionSummary(key, hostName, it, connected, busy, core, directoryName = coreDirectoryName))
+    }.orEmpty()
+}
 
 /** One attachment; UI disposal must not call close when retaining a session. */
 internal class HerdrController(
@@ -860,6 +879,13 @@ internal class HerdrController(
         mutableState.value = if (selectionJob?.isActive == true)
             mutableState.value.copy(coreInventory = inventory)
         else mutableState.value.copy(coreInventory = inventory, choosingSession = true, busy = false)
+    }
+
+    fun openHomeSession(target: HerdrCoreTarget?): Boolean {
+        val current = state.value
+        if (target == null || target == current.coreTarget) return true
+        val inventory = current.coreInventory ?: return false
+        return inventory.target(target.terminalId) == target && selectCore(inventory, target.terminalId)
     }
 
     fun selectCore(inventory: HerdrCoreInventory, terminalId: String?) = selectCore(inventory, terminalId, null)

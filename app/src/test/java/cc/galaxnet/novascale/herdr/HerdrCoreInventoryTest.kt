@@ -57,6 +57,24 @@ class HerdrCoreInventoryTest {
         assertEquals("Other", attached.copy(coreInventory = HerdrCoreInventory.parse(payload)).coreDirectoryName)
     }
 
+    @Test fun homeListsEachLiveTerminalFromTheSameHost() {
+        val parsed = HerdrCoreInventory.parse(inventory("t1", "t2"))!!
+        val state = HerdrState(connected = true, coreInventory = parsed, coreTarget = parsed.target("t2"))
+        val rows = state.homeSessions("host-core", "Home Mac", core = true)
+
+        assertEquals(listOf("t1", "t2"), rows.map { it.target?.terminalId })
+        assertEquals(listOf(false, true), rows.map { it.canClose })
+        assertEquals(2, rows.map { it.rowKey }.distinct().size)
+        assertEquals(rows.map { it.rowKey }, state.copy(coreTarget = parsed.target("t1"))
+            .homeSessions("host-core", "Home Mac", core = true).map { it.rowKey })
+
+        val offline = state.copy(connected = false, sessionName = "retained")
+            .homeSessions("host-core", "Home Mac", core = true).single()
+        assertEquals("retained", offline.sessionName)
+        assertFalse(offline.connected)
+        assertNull(offline.target)
+    }
+
     @Test fun creationNeedsPermissionAndAConfirmedNewLocalAddress() {
         assertNull(HerdrCoreInventory.parse(inventory(create = false))!!.selection(null))
         val create = HerdrCoreInventory.parse(inventory("t1"))!!.selection(null)!!

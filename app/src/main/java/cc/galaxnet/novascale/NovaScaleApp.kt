@@ -95,6 +95,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.runtime.SideEffect
 import cc.galaxnet.novascale.herdr.HerdrSessionSummary
+import cc.galaxnet.novascale.herdr.homeSessions
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.Composable
@@ -422,16 +423,18 @@ internal fun NovaScaleApp(
     val herdrScope = rememberCoroutineScope()
     val herdrControllers = (context.applicationContext as NovaScaleApplication).herdrControllers
 
-    val herdrSummaries = herdrControllers.entries.mapNotNull { (id, attachment) ->
-        // The home list observes connection metadata, never per-frame terminal snapshots.
+    val herdrSummaries = herdrControllers.entries.flatMap { (id, attachment) ->
+        // Terminal frames do not affect the session list.
         key(id) {
-            val summary by remember(attachment) {
-                attachment.controller.state.map { state -> state.sessionName?.let {
-                    HerdrSessionSummary(id, attachment.hostName, it, state.connected, state.busy, attachment.controller.core,
-                        directoryName = state.coreDirectoryName)
-                } }.distinctUntilChanged()
-            }.collectAsStateWithLifecycle(initialValue = null)
-            summary
+            val summaries by remember(attachment) {
+                attachment.controller.state.distinctUntilChanged { previous, next ->
+                    previous.coreInventory === next.coreInventory && previous.coreTarget == next.coreTarget &&
+                        previous.sessionName == next.sessionName && previous.connected == next.connected &&
+                        previous.choosingSession == next.choosingSession && previous.busy == next.busy
+                }.map { it.homeSessions(id, attachment.hostName, attachment.controller.core) }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = emptyList())
+            summaries
         }
     }
 
@@ -842,7 +845,15 @@ internal fun NovaScaleApp(
                         showOnlineOnly = tailnetUiState.showOnlineOnly,
                         terminalSessions = terminalSessionSummaries,
                         herdrSessions = herdrSummaries,
-                        onHerdrSession = { id -> herdrControllers[id]?.let { navigation.open(it.destination) } },
+                        onHerdrSession = { row ->
+                            herdrControllers[row.key]?.let { attachment ->
+                                if (attachment.controller.openHomeSession(row.target)) {
+                                    navigation.open(attachment.destination)
+                                } else {
+                                    android.widget.Toast.makeText(context, R.string.herdr_core_target_missing, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                         onCloseHerdrSession = { id -> herdrControllers.remove(id)?.controller?.close() },
                         onLogin = { navigation.open(AppDestination.Login) },
                         onToggleOnlineOnly = tailnetViewModel::toggleOnlineOnly,
@@ -1193,7 +1204,7 @@ internal fun HomeScreen(
     pinState: HostPinsState = HostPinsState(),
     pinStorageError: Boolean = false,
     herdrSessions: List<HerdrSessionSummary> = emptyList(),
-    onHerdrSession: (String) -> Unit = {},
+    onHerdrSession: (HerdrSessionSummary) -> Unit = {},
     onCloseHerdrSession: (String) -> Unit = {},
     onOpenCore: ((TailnetPeer) -> Unit)? = null,
 ) {
@@ -1305,10 +1316,10 @@ internal fun HomeScreen(
                             style = MaterialTheme.typography.bodyMedium, color = NovaTheme.colors.textSecondary)
                     }
                 }
-                items(herdrSessions, key = { "herdr:" + it.key }) { session ->
+                items(herdrSessions, key = { "herdr:" + it.rowKey }) { session ->
                     NovaGroupedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Row(Modifier.weight(1f).clickable { onHerdrSession(session.key) }.padding(16.dp),
+                            Row(Modifier.weight(1f).clickable(enabled = !session.busy || session.canClose) { onHerdrSession(session) }.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Outlined.Widgets, null, tint = NovaTheme.colors.menuGreen)
                                 Column(Modifier.weight(1f)) {
@@ -1317,11 +1328,17 @@ internal fun HomeScreen(
                                         ?: stringResource(if (session.core) R.string.herdr_core_title else R.string.herdr_title)
                                     Text(listOf(contextLabel, session.sessionName).distinct().joinToString(" · "),
                                         style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(stringResource(if (session.connected) R.string.herdr_session_running else if (session.busy) R.string.terminal_status_preparing else R.string.herdr_reconnect),
+                                    val status = stringResource(if (session.connected) R.string.herdr_session_running
+                                        else if (session.busy) R.string.terminal_status_preparing else R.string.herdr_reconnect)
+                                    Text(listOfNotNull(status, session.target?.terminalId).joinToString(" · "),
                                         style = MaterialTheme.typography.labelSmall, color = NovaTheme.colors.textSecondary)
                                 }
                             }
-                            IconButton(onClick = { pendingCloseHerdr = session }) { Icon(Icons.Outlined.Close, stringResource(R.string.herdr_close)) }
+                            if (session.canClose) {
+                                IconButton(onClick = { pendingCloseHerdr = session }) {
+                                    Icon(Icons.Outlined.Close, stringResource(R.string.herdr_close))
+                                }
+                            }
                         }
                     }
                 }

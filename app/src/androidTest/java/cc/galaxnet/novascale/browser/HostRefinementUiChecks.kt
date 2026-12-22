@@ -97,7 +97,7 @@ internal object HostRefinementUiChecks {
                             selectedTab.value, { selectedTab.value = it }, null, true, emptyList(), {}, {}, {}, {}, {},
                             traditionalHosts = listOf(host, other), groupState = groupState, tailnetProfileId = "ux-profile", selectedGroupFilter = filter,
                             herdrSessions = listOf(HerdrSessionSummary("fixture", "Build server", "daily", true, false)),
-                            onHerdrSession = { resumed = it == "fixture" }, onCloseHerdrSession = { closed = true })
+                            onHerdrSession = { resumed = it.key == "fixture" }, onCloseHerdrSession = { closed = true })
                     }
                 }
             } }
