@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import cc.galaxnet.novascale.BuildConfig
 import cc.galaxnet.novascale.*
 import cc.galaxnet.novascale.R
 import cc.galaxnet.novascale.core.*
@@ -69,19 +70,22 @@ internal object HomeUiChecks {
         click(activity.getString(R.string.onboard_skip), checkInsets = true)
         check(completions == 1 && find(activity.getString(R.string.onboard_save_error)) != null)
         test.runOnMainSync { saveError.value = false }
+        val firstFeature = if (BuildConfig.COMMUNITY_BUILD) R.string.onboard_herdr_title else R.string.onboard_tools_title
         click(activity.getString(R.string.onboard_next))
-        check(find(activity.getString(R.string.onboard_tools_title)) != null)
+        check(find(activity.getString(firstFeature)) != null)
         click(activity.getString(R.string.onboard_back))
         check(find(activity.getString(R.string.onboard_network_title)) != null)
         click(activity.getString(R.string.onboard_next))
-        click(activity.getString(R.string.onboard_next))
+        if (!BuildConfig.COMMUNITY_BUILD) click(activity.getString(R.string.onboard_next))
         check(find(activity.getString(R.string.onboard_herdr_title)) != null)
         check(find(activity.getString(R.string.onboard_core)) != null)
-        click(activity.getString(R.string.onboard_next))
-        check(find(activity.getString(R.string.desktop_title)) != null)
-        check(find(activity.getString(R.string.onboard_desktop_body)) != null)
-        click(activity.getString(R.string.onboard_next))
-        check(find(activity.getString(R.string.onboard_browser_title)) != null)
+        if (!BuildConfig.COMMUNITY_BUILD) {
+            click(activity.getString(R.string.onboard_next))
+            check(find(activity.getString(R.string.desktop_title)) != null)
+            check(find(activity.getString(R.string.onboard_desktop_body)) != null)
+            click(activity.getString(R.string.onboard_next))
+            check(find(activity.getString(R.string.onboard_browser_title)) != null)
+        }
         check(completions == 1) { "Navigation completed onboarding prematurely" }
         click(activity.getString(R.string.onboard_start), checkInsets = true)
         check(completions == 2) { "Onboarding did not complete" }

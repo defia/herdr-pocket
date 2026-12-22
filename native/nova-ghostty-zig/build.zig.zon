@@ -6,7 +6,7 @@
         .ghostty = .{
             // libghostty-vt 1.1.0 (vt-1.1.0), pinned to its peeled commit.
             // The package version tracks the separate desktop app version.
-            .url = "git+https://github.com/ghostty-org/ghostty#58deb5fb92503433c9da25047f9e7932b0ef1a2c",
+            .url = "https://codeload.github.com/ghostty-org/ghostty/tar.gz/58deb5fb92503433c9da25047f9e7932b0ef1a2c",
             .hash = "ghostty-1.4.1-dev-5UdBC9VIsAXr_WTePhvqdPvkznxtDut6pE0flQdofJ-u",
         },
     },

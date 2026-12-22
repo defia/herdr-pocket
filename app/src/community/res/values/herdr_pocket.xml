@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name" translatable="false">Herdr Pocket</string>
+    <string name="onboard_network_title">Welcome to Herdr Pocket</string>
+    <string name="onboard_network_body">Open the Inbox, Spaces, and live terminals on your Herdr host.</string>
+</resources>

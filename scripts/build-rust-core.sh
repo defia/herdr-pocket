@@ -9,7 +9,12 @@ output="${1:-$android_root/app/build/generated/novaCore/jniLibs}"
 : "${ANDROID_SDK_ROOT:=${ANDROID_HOME:-$HOME/Android/Sdk}}"
 : "${ANDROID_NDK_HOME:=$ANDROID_SDK_ROOT/ndk/28.2.13676358}"
 export ANDROID_NDK_HOME
-toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+case "$(uname -s)" in
+    Darwin) host_tag=darwin-x86_64 ;;
+    Linux) host_tag=linux-x86_64 ;;
+    *) echo "Unsupported Android NDK build host" >&2; exit 1 ;;
+esac
+toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host_tag/bin"
 
 if [[ ! -x "$toolchain/aarch64-linux-android28-clang" ]]; then
     echo "Android NDK r28c toolchain was not found at $toolchain" >&2

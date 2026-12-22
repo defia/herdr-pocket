@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="herdr_pocket_host_details">%1$s details</string>
     <string name="app_name" translatable="false">NovaScale</string>
 
     <!-- Shared actions and accessibility -->

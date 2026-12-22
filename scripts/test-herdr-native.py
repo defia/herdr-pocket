@@ -334,7 +334,7 @@ print("APP_WHEEL_OK" if ok else "APP_WHEEL_FAILED", flush=True)
             command += ["-e", "herdrStress", "true"]
         if args.recovery:
             command += ["-e", "herdrRecovery", "true"]
-        package = "cc.galaxnet.novascale.community.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
+        package = "dev.defia.herdrpocket.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
         command += [f"{package}.test/cc.galaxnet.novascale.browser.ProxyInstrumentation"]
         result = subprocess.run(command, text=True, capture_output=True, timeout=420 if args.recovery else 180 if args.ui else 110)
         print(result.stdout, end="")

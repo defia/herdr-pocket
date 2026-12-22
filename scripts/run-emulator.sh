@@ -23,7 +23,7 @@ adb="$ANDROID_SDK_ROOT/platform-tools/adb"
 avdmanager="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
 : "${NOVASCALE_BUILD_FLAVOR:=community}"
 case "$NOVASCALE_BUILD_FLAVOR" in
-    community) package_name="cc.galaxnet.novascale.community.debug" ;;
+    community) package_name="dev.defia.herdrpocket.debug" ;;
     play) package_name="cc.galaxnet.novascale.debug" ;;
     *) echo "NOVASCALE_BUILD_FLAVOR must be community or play" >&2; exit 1 ;;
 esac

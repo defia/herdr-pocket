@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
+import cc.galaxnet.novascale.BuildConfig
 import cc.galaxnet.novascale.AppDestination
 import cc.galaxnet.novascale.HerdrAttachment
 import cc.galaxnet.novascale.NovaScaleApplication
@@ -133,6 +134,18 @@ internal object HerdrCoreUiChecks {
             fun labeled(id: Int): (AccessibilityNodeInfo) -> Boolean {
                 val label = activity.getString(id)
                 return { it.contentDescription?.toString() == label || it.text?.toString() == label }
+            }
+            if (BuildConfig.COMMUNITY_BUILD) {
+                val inventory = checkNotNull(controller.state.value.coreInventory)
+                fun tabLabel(id: Int, count: Int): (AccessibilityNodeInfo) -> Boolean {
+                    val label = activity.getString(R.string.shell_provider_count, activity.getString(id), count)
+                    return { it.contentDescription?.toString() == label || it.text?.toString() == label }
+                }
+                waitFor("Inbox selected by default") {
+                    generateSequence(find(tabLabel(R.string.herdr_core_inbox, inventory.inbox.size))) { it.parent }
+                        .any { it.isSelected }
+                }
+                click("open Terminals from Inbox", tabLabel(R.string.herdr_core_terminals, inventory.terminals.size))
             }
             click("accessible picker row") {
                 it.text?.toString()?.split('·')?.any { part -> part.trim() == terminal } == true

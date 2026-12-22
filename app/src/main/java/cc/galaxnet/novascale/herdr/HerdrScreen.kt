@@ -1,6 +1,7 @@
 /* NovaScale for Android. Copyright (C) 2026 NovaScale contributors. SPDX-License-Identifier: Apache-2.0 */
 package cc.galaxnet.novascale.herdr
 
+import cc.galaxnet.novascale.BuildConfig
 import cc.galaxnet.novascale.terminalfeature.upload.TerminalUploadReceipt
 import cc.galaxnet.novascale.ui.NovaPrimaryButton
 import cc.galaxnet.novascale.ui.NovaDestructiveButton
@@ -324,6 +325,7 @@ internal fun HerdrScreen(
             val status = state.status.asString().takeIf { !state.choosingSession || pickerError }
             if (controller.core) {
                 HerdrCorePicker(controller, hostName, state.coreInventory.takeIf { state.choosingSession },
+                    initial = if (BuildConfig.COMMUNITY_BUILD && !reviewing) CoreSection.INBOX else CoreSection.TERMINALS,
                     onRefresh = { controller.discover(config) },
                     onExecutable = { controller.discover(config, it) }, onDismiss = cancel,
                     onShareSelection = if (reviewing) ({ choice = HerdrShareChoice(terminal = it) }) else null,

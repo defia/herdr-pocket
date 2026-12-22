@@ -400,7 +400,7 @@ def main():
             raise SystemExit("Herdr Core host fixture failed")
         return
     adb = [args.adb, "-s", args.serial]
-    package = "cc.galaxnet.novascale.community.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
+    package = "dev.defia.herdrpocket.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
     logging.getLogger("paramiko").setLevel(logging.CRITICAL)
     with fixture(args.hc) as server:
         fingerprint = "SHA256:" + base64.b64encode(hashlib.sha256(server.key.asbytes()).digest()).decode().rstrip("=")

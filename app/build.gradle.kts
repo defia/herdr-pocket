@@ -210,7 +210,7 @@ android {
     productFlavors {
         create("community") {
             dimension = "distribution"
-            applicationIdSuffix = ".community"
+            applicationId = "dev.defia.herdrpocket"
             buildConfigField("boolean", "COMMUNITY_BUILD", "true")
         }
         create("play") {

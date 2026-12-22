@@ -41,7 +41,7 @@ private data class OnboardingPage(
     val tips: List<Tip>,
 )
 
-private val pages = listOf(
+private val allPages = listOf(
     OnboardingPage(TourFeature.Hosts, R.string.onboard_source,
         R.string.onboard_network_title, R.string.onboard_network_body, listOf(
         Tip(NovaIcons.Hosts, R.string.onboard_discover),
@@ -73,6 +73,10 @@ private val pages = listOf(
         Tip(Icons.Outlined.StarOutline, R.string.onboard_favorites),
     )),
 )
+
+private val pages = if (BuildConfig.COMMUNITY_BUILD) {
+    allPages.filter { it.feature == TourFeature.Hosts || it.feature == TourFeature.Herdr }
+} else allPages
 
 @Composable
 internal fun OnboardingScreen(busy: Boolean, error: Boolean, onComplete: () -> Unit) {

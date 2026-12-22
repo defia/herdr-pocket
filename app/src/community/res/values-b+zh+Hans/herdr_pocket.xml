@@ -1,0 +1,4 @@
+<resources>
+    <string name="onboard_network_title">欢迎使用 Herdr Pocket</string>
+    <string name="onboard_network_body">在手机上查看 Herdr 收件箱、空间和正在运行的终端。</string>
+</resources>

@@ -276,7 +276,7 @@ def main():
     parser.add_argument("--flavor", choices=("community", "play"), default="community")
     args = parser.parse_args()
     adb = [args.adb, "-s", args.serial]
-    package = "cc.galaxnet.novascale.community.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
+    package = "dev.defia.herdrpocket.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
     failures = []
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

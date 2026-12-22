@@ -785,7 +785,9 @@ internal fun NovaScaleApp(
                     containerColor = NovaTheme.colors.backgroundSecondary,
                     tonalElevation = 0.dp,
                 ) {
-                    AppSection.entries.forEach { item ->
+                    AppSection.entries.filter { item ->
+                        !BuildConfig.COMMUNITY_BUILD || item != AppSection.BROWSER || browserVisible
+                    }.forEach { item ->
                         NavigationBarItem(
                             selected = section == item,
                             onClick = { navigation.selectSection(item) },
@@ -846,6 +848,7 @@ internal fun NovaScaleApp(
                         onTerminalSession = ::reattachTerminal,
                         onCloseTerminalSession = terminalSessions::closeGroup,
                         onHost = { navigation.open(AppDestination.Host(it)) },
+                        onOpenCore = if (BuildConfig.COMMUNITY_BUILD) ({ openHerdr(it, core = true) }) else null,
                         traditionalHosts = savedTraditionalHosts,
                         traditionalStorageError = traditionalStorageError,
                         onAddTraditionalHost = { navigation.open(SshEditor.Traditional()) },
@@ -1191,6 +1194,7 @@ internal fun HomeScreen(
     herdrSessions: List<HerdrSessionSummary> = emptyList(),
     onHerdrSession: (String) -> Unit = {},
     onCloseHerdrSession: (String) -> Unit = {},
+    onOpenCore: ((TailnetPeer) -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val groupFilter = selectedGroupFilter
@@ -1340,7 +1344,9 @@ internal fun HomeScreen(
                     NovaGroupedCard(Modifier.fillMaxWidth()) { TraditionalHostRows(listOf(host), onAddTraditionalHost, onTraditionalHost, showAdd = false, pinned = true) }
                 }
                 items(pinnedPeers, key = { "pin:" + it.hostId() }) { peer ->
-                    NovaGroupedCard(Modifier.fillMaxWidth()) { PeerRow(peer, onClick = { onHost(peer) }, pinned = true) }
+                    NovaGroupedCard(Modifier.fillMaxWidth()) {
+                        PeerRow(peer, pinned = true, onOpenCore = onOpenCore, onHost = onHost)
+                    }
                 }
                 if (remainingTraditional.isNotEmpty()) item { NovaSectionLabel(stringResource(R.string.host_groups_traditional), Modifier.padding(top = 8.dp)) }
                 items(remainingTraditional, key = { it.id }) { host ->
@@ -1349,7 +1355,9 @@ internal fun HomeScreen(
                 if (tailnetState is TailnetState.Running && remainingPeers.isNotEmpty()) {
                     item { NovaSectionLabel(stringResource(R.string.host_groups_tailnet), Modifier.padding(top = 8.dp)) }
                     items(remainingPeers, key = { it.hostId() }) { peer ->
-                        NovaGroupedCard(Modifier.fillMaxWidth()) { PeerRow(peer, onClick = { onHost(peer) }) }
+                        NovaGroupedCard(Modifier.fillMaxWidth()) {
+                            PeerRow(peer, onOpenCore = onOpenCore, onHost = onHost)
+                        }
                     }
                 }
                 val noMatches = visibleTraditionalHosts.isEmpty() && (tailnetState !is TailnetState.Running || visiblePeers.isEmpty())
@@ -1494,9 +1502,29 @@ private fun TailnetStatusCard(state: TailnetState) {
 }
 
 @Composable
-private fun PeerRow(peer: TailnetPeer, onClick: () -> Unit, pinned: Boolean = false) {
-    HostIdentityRow(peer.displayName, peer.addresses.firstOrNull() ?: peer.dnsName ?: stringResource(R.string.no_tailnet_address),
-        os = peer.os, online = peer.online, pinned = pinned, onClick = onClick)
+private fun PeerRow(
+    peer: TailnetPeer,
+    pinned: Boolean = false,
+    onOpenCore: ((TailnetPeer) -> Unit)?,
+    onHost: (TailnetPeer) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            HostIdentityRow(
+                peer.displayName,
+                peer.addresses.firstOrNull() ?: peer.dnsName ?: stringResource(R.string.no_tailnet_address),
+                os = peer.os,
+                online = peer.online,
+                pinned = pinned,
+                onClick = { (onOpenCore ?: onHost)(peer) },
+            )
+        }
+        if (onOpenCore != null) {
+            IconButton(onClick = { onHost(peer) }) {
+                Icon(NovaIcons.NavigationSettings, contentDescription = stringResource(R.string.herdr_pocket_host_details, peer.displayName))
+            }
+        }
+    }
 }
 
 @Composable

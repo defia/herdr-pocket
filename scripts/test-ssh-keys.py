@@ -115,7 +115,7 @@ def main():
           serve(adb, identity, "curve25519-sha256@libssh.org", [delayed, "none"]) as files):
         result = subprocess.run(adb + ["shell", "am", "instrument", "-w", "-e", "suite", "ssh-key-live",
             "-e", "sshPort", shell, "-e", "sshPort2", files, "-e", "sshFingerprint", identity.fingerprint,
-            "cc.galaxnet.novascale.community.debug.test/cc.galaxnet.novascale.browser.ProxyInstrumentation"],
+            "dev.defia.herdrpocket.debug.test/cc.galaxnet.novascale.browser.ProxyInstrumentation"],
             text=True, stdout=subprocess.PIPE, timeout=100)
         print(result.stdout, end="")
         if result.returncode or "PASS: ssh-key-live" not in result.stdout:

@@ -508,7 +508,7 @@ def main():
     if args.host and args.herdr:
         parser.error("--herdr is only used with --serial")
     adb = [args.adb, "-s", args.serial]
-    package = "cc.galaxnet.novascale.community.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
+    package = "dev.defia.herdrpocket.debug" if args.flavor == "community" else "cc.galaxnet.novascale.debug"
     logging.getLogger("paramiko").setLevel(logging.CRITICAL)
     with tempfile.TemporaryDirectory(prefix="nova-shell-") as root, Server(("127.0.0.1", 0), Handler) as server:
         server.failed = threading.Event()

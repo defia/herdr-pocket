@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="herdr_pocket_host_details">%1$s 详情</string>
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
     <string name="action_close">关闭</string>

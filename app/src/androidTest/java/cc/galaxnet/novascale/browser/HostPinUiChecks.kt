@@ -73,6 +73,8 @@ internal object HostPinUiChecks {
         val pins = HostPinsState(listOf(PinnedHost(peerKey), PinnedHost(offlineKey), PinnedHost(tradKey)), loaded = true)
         val connection = mutableStateOf<TailnetState>(TailnetState.Running(TailnetIdentity("self", "self.example", emptyList()), 3))
         val onlineOnly = mutableStateOf(true)
+        var openedCore: TailnetPeer? = null
+        var openedDetails: TailnetPeer? = null
         test.runOnMainSync {
             activity.setContent {
                 NovaScaleTheme(darkTheme = false) {
@@ -82,7 +84,8 @@ internal object HostPinUiChecks {
                             sessionsSelected = false, onSelectSessions = {}, peerMessage = null,
                             showOnlineOnly = onlineOnly.value, terminalSessions = emptyList(),
                             onLogin = {}, onToggleOnlineOnly = { onlineOnly.value = !onlineOnly.value },
-                            onTerminalSession = {}, onCloseTerminalSession = {}, onHost = {},
+                            onTerminalSession = {}, onCloseTerminalSession = {},
+                            onHost = { openedDetails = it }, onOpenCore = { openedCore = it },
                             traditionalHosts = listOf(tradPlain, tradPinned),
                             groupState = groups, tailnetProfileId = profile, selectedGroupFilter = filter,
                             pinState = pins,
@@ -94,6 +97,11 @@ internal object HostPinUiChecks {
         waitFor(activity.getString(R.string.host_pinned))
         assertOrder(tradPinned.name, peerPinned.displayName, tradPlain.name, peerPlain.displayName)
         check(find(peerOffline.displayName) == null) { "Online-only filter showed an offline pin" }
+
+        click(peerPinned.displayName)
+        check(openedCore == peerPinned && openedDetails == null) { "The host row must open Herdr Core" }
+        click(activity.getString(R.string.herdr_pocket_host_details, peerPinned.displayName))
+        check(openedDetails == peerPinned) { "The host details action must still be available" }
 
         val open = activity.getString(R.string.host_filter_open)
         fun filter(name: String) = activity.getString(R.string.host_groups_filter, name)
