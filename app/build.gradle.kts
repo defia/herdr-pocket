@@ -20,6 +20,9 @@ val appVersionCode = providers.gradleProperty("NOVASCALE_VERSION_CODE")
     .orElse("1")
     .map(String::toInt)
     .get()
+val herdrPocketLocalArm64 = providers.gradleProperty("herdrPocketLocalArm64")
+    .map(String::toBoolean)
+    .getOrElse(false)
 val sourceCodeUrl = providers.gradleProperty("NOVASCALE_SOURCE_URL")
     .orElse(providers.environmentVariable("NOVASCALE_SOURCE_URL"))
     .orElse("")
@@ -191,7 +194,7 @@ android {
         buildConfigField("String", "PLAY_BILLING_PUBLIC_KEY", billingPublicKey.asBuildConfigString())
         buildConfigField("boolean", "BILLING_DIAGNOSTICS", billingDiagnostics.toString())
         ndk {
-            abiFilters += setOf("arm64-v8a", "x86_64")
+            abiFilters += if (herdrPocketLocalArm64) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
         }
     }
 
@@ -224,7 +227,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (releaseSigningConfigured) {
+            if (herdrPocketLocalArm64) {
+                // Keep the locally installed debug APK's identity for in-place upgrades.
+                applicationIdSuffix = ".debug"
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (releaseSigningConfigured) {
                 signingConfig = signingConfigs.getByName("releaseUpload")
             }
             proguardFiles(
@@ -246,6 +253,7 @@ android {
     }
 
     packaging {
+        if (herdrPocketLocalArm64) jniLibs.useLegacyPackaging = true
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         resources.excludes += "DebugProbesKt.bin"
     }
@@ -256,6 +264,10 @@ android {
         assets.directories.add(generatedLegalAssets.get().asFile.absolutePath)
         res.directories.add(generatedTerminalFontResources.get().asFile.absolutePath)
     }
+}
+
+androidComponents.beforeVariants(androidComponents.selector().withFlavor("distribution" to "play")) { variant ->
+    if (herdrPocketLocalArm64) variant.enable = false
 }
 
 val validatePlayRelease by tasks.registering {

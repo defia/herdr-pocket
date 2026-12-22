@@ -19,3 +19,14 @@ Herdr Pocket 是基于 [NovaScale Android 1.2.0 Community](https://github.com/Ga
 APK 位于 `app/build/outputs/apk/community/debug/app-community-debug.apk`，包名为 `dev.defia.herdrpocket.debug`。适用于 Android 9 以上的 arm64-v8a 和 x86_64 设备。
 
 项目保留 [Apache-2.0 许可证](LICENSE) 和 [第三方许可说明](THIRD_PARTY_NOTICES.md)。
+
+### ARM64 手机包
+
+本地安装可以构建启用代码精简和资源压缩的 ARM64 APK。它使用与本机调试版相同的包名和签名，版本号提高时可以覆盖安装。
+
+```sh
+./gradlew :app:assembleCommunityRelease -PherdrPocketLocalArm64=true \
+  -PNOVASCALE_VERSION_NAME=0.1.1 -PNOVASCALE_VERSION_CODE=2
+```
+
+APK 位于 `app/build/outputs/apk/community/release/app-community-release.apk`。
