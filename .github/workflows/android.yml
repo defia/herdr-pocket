@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: native/nova-tailnet-go/go.sum
       - name: Install Android and Rust build tools
         run: |
-          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          ./scripts/setup-ci-android.sh 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           rustup toolchain install 1.94.1 --profile minimal --target aarch64-linux-android,x86_64-linux-android
           echo 'RUSTUP_TOOLCHAIN=1.94.1' >> "$GITHUB_ENV"
       - name: Resolve app version
@@ -91,12 +91,13 @@ jobs:
         with:
           name: arm64-build
           path: payload
+      - name: Install Android signing tools
+        run: ./scripts/setup-ci-android.sh 'build-tools;36.0.0'
       - name: Sign and verify APK
         env:
           RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
           RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
         run: |
-          sdkmanager --install 'build-tools;36.0.0'
           test -n "$RELEASE_KEYSTORE" && test -n "$RELEASE_PASSWORD"
           signing_dir=$(mktemp -d)
           trap 'rm -rf "$signing_dir"' EXIT
