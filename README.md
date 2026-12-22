@@ -1,3 +1,5 @@
+> **Herdr Pocket Android fork** · [中文说明](README-zh.md) · [Latest APK](https://github.com/defia/herdr-pocket/releases/latest/download/herdr-pocket-arm64.apk)
+
 # NovaScale for Android
 
 NovaScale for Android is an open-source remote DevOps client built around one embedded Tailscale node, Rust-native SSH/SFTP, Ghostty terminal state, and a native Android terminal UI. NovaScale-owned source is licensed under Apache-2.0.
