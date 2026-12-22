@@ -13,7 +13,7 @@ Herdr Pocket 是基于 [NovaScale Android 1.2.0 Community](https://github.com/Ga
 1. 在应用里登录家中主机所属的 tailnet。
 2. 点选主机，通过运行 Herdr 的账户完成 SSH 设置。可在应用设置生成密钥，再把公钥加到该账户。第一次连接时核对 SSH 主机指纹。
 3. 主机行会直接打开 Herdr Core 的 Inbox。通过 Spaces 查看其他终端。主机右侧的详情按钮可进入 SSH 设置和 Herdr TUI。
-4. 首页「会话」会列出已连接主机上的每个运行中 Core 终端。点任意一行即可切回该终端。
+4. 首页「会话」会列出本次打开应用后点开过的 Core 终端。点一行可切回该终端。右侧的移除按钮会清掉这条记录，远端终端继续运行。
 
 ## 构建
 

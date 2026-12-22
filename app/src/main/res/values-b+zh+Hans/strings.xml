@@ -53,7 +53,8 @@
     <string name="no_other_hosts_visible">当前看不到其他主机。</string>
     <string name="no_hosts_online">当前没有在线主机。</string>
     <string name="no_tailnet_address">无 Tailnet 地址</string>
-    <string name="detached_sessions_empty">分离的 SSH 会话会显示在这里。</string>
+    <string name="detached_sessions_empty">打开过的 Herdr Core 会话和已分离的 SSH 会话会显示在这里。</string>
+    <string name="herdr_remove_recent_session">从会话列表移除 %1$s</string>
     <string name="waiting_for_tailnet">正在等待嵌入式 Tailnet…</string>
     <string name="complete_auth_to_load_hosts">请在浏览器中完成身份验证以加载主机。</string>
     <string name="continue_sign_in">继续登录</string>

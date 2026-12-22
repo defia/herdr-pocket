@@ -2,6 +2,7 @@
  * NovaScale for Android
  * Copyright (C) 2026 NovaScale contributors
  * SPDX-License-Identifier: Apache-2.0
+ * Modified by Herdr Pocket to display folders and track opened Core sessions.
  */
 package cc.galaxnet.novascale.herdr
 
@@ -295,23 +296,42 @@ internal data class HerdrState(
 internal data class HerdrSessionSummary(
     val key: String, val hostName: String, val sessionName: String,
     val connected: Boolean, val busy: Boolean, val core: Boolean = false, val directoryName: String? = null,
-    val target: HerdrCoreTarget? = null, val canClose: Boolean = true,
+    val target: HerdrCoreTarget? = null,
 ) {
-    val rowKey get() = "${key.length}:$key/${target?.terminalId.orEmpty()}"
+    val rowKey get() = listOf(key, target?.coreId.orEmpty(), target?.machineCoreId.orEmpty(), target?.terminalId.orEmpty())
+        .joinToString("") { "${it.length}:$it" }
 }
 
-internal fun HerdrState.homeSessions(key: String, hostName: String, core: Boolean): List<HerdrSessionSummary> {
-    val inventory = coreInventory?.takeIf { core && (connected || choosingSession) }
-    if (inventory != null && inventory.terminals.isNotEmpty()) {
-        return inventory.terminals.map { terminal ->
-            val target = HerdrCoreTarget(inventory.coreId, terminal.id, terminal.machineCoreId)
-            HerdrSessionSummary(key, hostName, terminal.label, connected = true, busy = busy, core = true,
-                directoryName = terminal.directoryName, target = target, canClose = target == coreTarget)
-        }
+internal data class OpenedHerdrCoreSession(val target: HerdrCoreTarget, val label: String, val directoryName: String?)
+
+internal class HerdrCoreRecentSessions {
+    private val opened = MutableStateFlow<List<OpenedHerdrCoreSession>>(emptyList())
+    val entries = opened.asStateFlow()
+
+    fun record(target: HerdrCoreTarget, terminal: HerdrCoreTerminal) {
+        val entry = OpenedHerdrCoreSession(target, terminal.label, terminal.directoryName)
+        opened.value = listOf(entry) + opened.value.filterNot { it.target == target }
     }
-    return sessionName?.let {
-        listOf(HerdrSessionSummary(key, hostName, it, connected, busy, core, directoryName = coreDirectoryName))
-    }.orEmpty()
+
+    fun remove(target: HerdrCoreTarget) {
+        opened.value = opened.value.filterNot { it.target == target }
+    }
+}
+
+internal fun HerdrState.homeSessions(
+    key: String, hostName: String, core: Boolean, opened: List<OpenedHerdrCoreSession>,
+): List<HerdrSessionSummary> {
+    if (!core) {
+        return sessionName?.let { listOf(HerdrSessionSummary(key, hostName, it, connected, busy)) }.orEmpty()
+    }
+
+    val inventory = coreInventory?.takeIf { connected || choosingSession }
+    return opened.map { entry ->
+        val live = inventory?.takeIf { it.target(entry.target.terminalId) == entry.target }
+            ?.byId?.get(entry.target.terminalId)
+        HerdrSessionSummary(key, hostName, live?.label ?: entry.label, connected = live != null, busy = busy, core = true,
+            directoryName = if (live != null) live.directoryName else entry.directoryName, target = entry.target)
+    }
 }
 
 /** One attachment; UI disposal must not call close when retaining a session. */
@@ -347,6 +367,8 @@ internal class HerdrController(
     private var selectedName: String? = null
     private var coreTarget: HerdrCoreTarget? = null
     private var pendingCore: HerdrCoreSelection? = null
+    private var openedCoreSelection: HerdrCoreSelection? = null
+    val recentCoreSessions = HerdrCoreRecentSessions()
     private var coreFailure: UiText? = null
     private val alerts = HerdrAlerts(android.os.SystemClock::elapsedRealtime)
     private val pins by lazy { (app as NovaScaleApplication).herdrCorePins }
@@ -669,6 +691,7 @@ internal class HerdrController(
         invalidateAlerts()
         uploads.disconnected()
         pendingCore = null
+        openedCoreSelection = null
         confirmedCoreFrame = null
         coreFailure = null
         val generation = ++connectionGeneration
@@ -882,10 +905,22 @@ internal class HerdrController(
     }
 
     fun openHomeSession(target: HerdrCoreTarget?): Boolean {
+        if (target == null) return !core
+        val opened = recentCoreSessions.entries.value.firstOrNull { it.target == target } ?: return false
         val current = state.value
-        if (target == null || target == current.coreTarget) return true
-        val inventory = current.coreInventory ?: return false
-        return inventory.target(target.terminalId) == target && selectCore(inventory, target.terminalId)
+        val inventory = current.coreInventory
+        if (current.connected || current.choosingSession) {
+            if (inventory == null || inventory.target(target.terminalId) != target) return false
+            return selectCore(inventory, target.terminalId, null, recordOpening = false)
+        }
+        if (current.busy || current.recovering || current.stoppedByService) return false
+        if (current.hostKeyPrompt != null) return coreTarget == target
+
+        // connectIfNeeded will reconnect with the host's current configuration.
+        // The authenticated inventory must still confirm this exact target.
+        coreTarget = target
+        selectedName = opened.label
+        return true
     }
 
     fun selectCore(inventory: HerdrCoreInventory, terminalId: String?) = selectCore(inventory, terminalId, null)
@@ -893,20 +928,26 @@ internal class HerdrController(
     fun createCore(inventory: HerdrCoreInventory, creation: HerdrCoreCreation) =
         selectCore(inventory, null, creation)
 
-    private fun selectCore(inventory: HerdrCoreInventory, terminalId: String?, creation: HerdrCoreCreation?): Boolean {
+    private fun selectCore(
+        inventory: HerdrCoreInventory, terminalId: String?, creation: HerdrCoreCreation?, recordOpening: Boolean = true,
+    ): Boolean {
         val current = mutableState.value
         if (!core || current.coreInventory !== inventory || current.busy || current.recovering || uploads.state.value.busy ||
             current.hostKeyPrompt != null || pendingCore != null || selectionJob?.isActive == true) return false
         val epoch = if (current.connected) {
-            if (terminalId != null && coreTarget == inventory.target(terminalId)) return true
+            val target = terminalId?.let(inventory::target)
+            if (target != null && coreTarget == target) {
+                if (recordOpening) recentCoreSessions.record(target, inventory.byId.getValue(target.terminalId))
+                return true
+            }
             current.snapshotTarget?.epoch ?: return false
         } else if (current.choosingSession) 0L else return false
         val selection = inventory.selection(terminalId, epoch, creation) ?: return false
-        beginCoreSelection(selection)
+        beginCoreSelection(selection, recordOpening)
         return true
     }
 
-    private fun beginCoreSelection(selection: HerdrCoreSelection) {
+    private fun beginCoreSelection(selection: HerdrCoreSelection, recordOpening: Boolean = false) {
         val inventory = selection.inventory
         val saved = config ?: return
         val active = session ?: return
@@ -939,6 +980,7 @@ internal class HerdrController(
                     return@launch
                 }
                 pendingCore = latest
+                openedCoreSelection = latest.takeIf { recordOpening }
                 if (inputDispatcher?.offerCore(latest) != true) {
                     failCore(active, uiText(R.string.terminal_status_failed))
                     return@launch
@@ -972,7 +1014,7 @@ internal class HerdrController(
         val target = selection?.confirm(payload)
         val latest = mutableState.value.coreInventory
         if (selection == null || target == null || epoch == null || epoch <= selection.epoch ||
-            payload?.optLong("epoch", 0) != epoch || latest?.target(target.terminalId) != target) {
+            payload?.optLong("epoch", 0) != epoch || latest == null || latest.target(target.terminalId) != target) {
             failCore(active, uiText(if (creatingCore) R.string.herdr_core_create_unknown else R.string.herdr_core_invalid_inventory))
             return false
         }
@@ -996,8 +1038,11 @@ internal class HerdrController(
         }
         coreTarget = target
         confirmedCoreFrame = HerdrInputTarget(active.id, epoch)
-        selectedName = latest?.byId?.get(target.terminalId)?.label ?: target.terminalId
+        val terminal = latest.byId.getValue(target.terminalId)
+        selectedName = terminal.label
+        if (openedCoreSelection === selection) recentCoreSessions.record(target, terminal)
         pendingCore = null
+        openedCoreSelection = null
         return true
     }
 
@@ -1219,6 +1264,7 @@ internal class HerdrController(
                     invalidateAlerts()
                     uploads.disconnected()
                     pendingCore = null
+                    openedCoreSelection = null
                     if (mutableState.value.connected) mutableState.value = mutableState.value.copy(
                         connected = false, security = null, busy = false, snapshotTarget = null, actionPending = null,
                         status = uiText(R.string.terminal_status_failed))
@@ -1261,6 +1307,7 @@ internal class HerdrController(
         invalidateAlerts()
         uploads.disconnected()
         pendingCore = null
+        openedCoreSelection = null
         cancelRecovery()
         connectionGeneration++
         selectionJob?.cancel()

@@ -20,6 +20,7 @@ import cc.galaxnet.novascale.R
 import cc.galaxnet.novascale.core.TailnetIdentity
 import cc.galaxnet.novascale.core.TailnetPeer
 import cc.galaxnet.novascale.core.TailnetState
+import cc.galaxnet.novascale.herdr.HerdrCoreTarget
 import cc.galaxnet.novascale.herdr.HerdrRemoteSession
 import cc.galaxnet.novascale.herdr.HerdrSessionPicker
 import cc.galaxnet.novascale.herdr.HerdrSessionSummary
@@ -89,6 +90,9 @@ internal object HostRefinementUiChecks {
         val selectedTab = mutableStateOf(false)
         var resumed = false
         var closed = false
+        val core = HerdrSessionSummary("fixture-core", "Build server", "work", true, false, core = true,
+            directoryName = "Project", target = HerdrCoreTarget("core", "t1"))
+        val sessions = mutableStateOf(listOf(core, HerdrSessionSummary("fixture", "Build server", "daily", true, false)))
         test.runOnMainSync {
             activity.setContent { NovaScaleTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -96,8 +100,10 @@ internal object HostRefinementUiChecks {
                         HomeScreen(TailnetState.Running(TailnetIdentity("self", "self.example", emptyList()), 1), listOf(peer),
                             selectedTab.value, { selectedTab.value = it }, null, true, emptyList(), {}, {}, {}, {}, {},
                             traditionalHosts = listOf(host, other), groupState = groupState, tailnetProfileId = "ux-profile", selectedGroupFilter = filter,
-                            herdrSessions = listOf(HerdrSessionSummary("fixture", "Build server", "daily", true, false)),
-                            onHerdrSession = { resumed = it.key == "fixture" }, onCloseHerdrSession = { closed = true })
+                            herdrSessions = sessions.value,
+                            onHerdrSession = { resumed = it.key == "fixture" },
+                            onRemoveHerdrSession = { removed -> sessions.value = sessions.value.filterNot { it.rowKey == removed.rowKey } },
+                            onCloseHerdrSession = { closed = true })
                     }
                 }
             } }
@@ -117,6 +123,9 @@ internal object HostRefinementUiChecks {
         waitFor(text(R.string.hosts_search_empty))
         check(label(other.name) == null) { "Search bypassed group filtering" }
         click(text(R.string.home_sessions))
+        waitFor("Project · work")
+        click(activity.getString(R.string.herdr_remove_recent_session, "work"))
+        check(label("Project · work") == null && !closed) { "Removing a Core record should only remove its row" }
         click("Herdr Remote · daily")
         check(resumed && label(text(R.string.detached_sessions_empty)) == null) { "Retained Herdr session is not resumable" }
         screenshot("round2-sessions.png")

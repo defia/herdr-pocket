@@ -53,7 +53,8 @@
     <string name="no_other_hosts_visible">目前看不到其他主機。</string>
     <string name="no_hosts_online">目前沒有線上主機。</string>
     <string name="no_tailnet_address">無 Tailnet 位址</string>
-    <string name="detached_sessions_empty">已分離的 SSH 工作階段會顯示在這裡。</string>
+    <string name="detached_sessions_empty">開啟過的 Herdr Core 工作階段和已分離的 SSH 工作階段會顯示在這裡。</string>
+    <string name="herdr_remove_recent_session">從工作階段清單移除 %1$s</string>
     <string name="waiting_for_tailnet">正在等待嵌入式 Tailnet…</string>
     <string name="complete_auth_to_load_hosts">請在瀏覽器中完成身分驗證以載入主機。</string>
     <string name="continue_sign_in">繼續登入</string>

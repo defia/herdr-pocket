@@ -57,22 +57,37 @@ class HerdrCoreInventoryTest {
         assertEquals("Other", attached.copy(coreInventory = HerdrCoreInventory.parse(payload)).coreDirectoryName)
     }
 
-    @Test fun homeListsEachLiveTerminalFromTheSameHost() {
-        val parsed = HerdrCoreInventory.parse(inventory("t1", "t2"))!!
-        val state = HerdrState(connected = true, coreInventory = parsed, coreTarget = parsed.target("t2"))
-        val rows = state.homeSessions("host-core", "Home Mac", core = true)
+    @Test fun homeListsOnlyOpenedTerminalsAndRemovingOneLeavesTheOther() {
+        val payload = inventory("t1", "t2", "t3")
+        payload.getJSONArray("terminals").getJSONObject(0).put("cwd", "/work/Atlas")
+        val parsed = HerdrCoreInventory.parse(payload)!!
+        val first = parsed.target("t1")!!
+        val second = parsed.target("t2")!!
+        val state = HerdrState(connected = true, coreInventory = parsed, coreTarget = second, sessionName = "shared label")
+        val recent = HerdrCoreRecentSessions()
+        fun rows(from: HerdrState = state) = from.homeSessions("host-core", "Home Mac", core = true, opened = recent.entries.value)
 
-        assertEquals(listOf("t1", "t2"), rows.map { it.target?.terminalId })
-        assertEquals(listOf(false, true), rows.map { it.canClose })
-        assertEquals(2, rows.map { it.rowKey }.distinct().size)
-        assertEquals(rows.map { it.rowKey }, state.copy(coreTarget = parsed.target("t1"))
-            .homeSessions("host-core", "Home Mac", core = true).map { it.rowKey })
+        assertTrue(rows().isEmpty())
+        recent.record(first, parsed.byId.getValue("t1"))
+        recent.record(second, parsed.byId.getValue("t2"))
+        assertEquals(listOf(second, first), rows().map { it.target })
+        assertEquals(2, rows().map { it.rowKey }.distinct().size)
+        assertEquals("Atlas", rows().last().directoryName)
 
-        val offline = state.copy(connected = false, sessionName = "retained")
-            .homeSessions("host-core", "Home Mac", core = true).single()
-        assertEquals("retained", offline.sessionName)
+        recent.remove(second)
+        assertEquals(listOf(first), rows().map { it.target })
+        assertEquals(second, parsed.target("t2"))
+        assertEquals(listOf(first), rows(state.copy(coreInventory = HerdrCoreInventory.parse(payload))).map { it.target })
+
+        val offline = rows(state.copy(connected = false, coreInventory = null)).single()
+        assertEquals(first, offline.target)
         assertFalse(offline.connected)
-        assertNull(offline.target)
+        assertEquals("Atlas", offline.directoryName)
+        assertFalse(rows(state.copy(coreInventory = HerdrCoreInventory.parse(inventory("t1", core = "other-core")))).single().connected)
+
+        recent.record(second, parsed.byId.getValue("t2"))
+        recent.record(second, parsed.byId.getValue("t2"))
+        assertEquals(listOf(second, first), rows().map { it.target })
     }
 
     @Test fun creationNeedsPermissionAndAConfirmedNewLocalAddress() {

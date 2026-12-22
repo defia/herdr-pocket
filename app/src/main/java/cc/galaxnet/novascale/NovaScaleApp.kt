@@ -3,6 +3,7 @@
  * Copyright (C) 2026 NovaScale contributors
  *
  * SPDX-License-Identifier: Apache-2.0
+ * Modified by Herdr Pocket for its Home and Core session navigation.
  */
 package cc.galaxnet.novascale
 
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.outlined.EnhancedEncryption
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Widgets
@@ -96,7 +98,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.runtime.SideEffect
 import cc.galaxnet.novascale.herdr.HerdrSessionSummary
 import cc.galaxnet.novascale.herdr.homeSessions
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -427,12 +429,15 @@ internal fun NovaScaleApp(
         // Terminal frames do not affect the session list.
         key(id) {
             val summaries by remember(attachment) {
-                attachment.controller.state.distinctUntilChanged { previous, next ->
-                    previous.coreInventory === next.coreInventory && previous.coreTarget == next.coreTarget &&
-                        previous.sessionName == next.sessionName && previous.connected == next.connected &&
-                        previous.choosingSession == next.choosingSession && previous.busy == next.busy
-                }.map { it.homeSessions(id, attachment.hostName, attachment.controller.core) }
-                    .distinctUntilChanged()
+                val controller = attachment.controller
+                val sessionState = controller.state.distinctUntilChanged { previous, next ->
+                    previous.coreInventory === next.coreInventory && previous.sessionName == next.sessionName &&
+                        previous.connected == next.connected && previous.choosingSession == next.choosingSession &&
+                        previous.busy == next.busy
+                }
+                combine(sessionState, controller.recentCoreSessions.entries) { state, opened ->
+                    state.homeSessions(id, attachment.hostName, controller.core, opened)
+                }.distinctUntilChanged()
             }.collectAsStateWithLifecycle(initialValue = emptyList())
             summaries
         }
@@ -854,6 +859,9 @@ internal fun NovaScaleApp(
                                 }
                             }
                         },
+                        onRemoveHerdrSession = { row ->
+                            row.target?.let { herdrControllers[row.key]?.controller?.recentCoreSessions?.remove(it) }
+                        },
                         onCloseHerdrSession = { id -> herdrControllers.remove(id)?.controller?.close() },
                         onLogin = { navigation.open(AppDestination.Login) },
                         onToggleOnlineOnly = tailnetViewModel::toggleOnlineOnly,
@@ -1205,6 +1213,7 @@ internal fun HomeScreen(
     pinStorageError: Boolean = false,
     herdrSessions: List<HerdrSessionSummary> = emptyList(),
     onHerdrSession: (HerdrSessionSummary) -> Unit = {},
+    onRemoveHerdrSession: (HerdrSessionSummary) -> Unit = {},
     onCloseHerdrSession: (String) -> Unit = {},
     onOpenCore: ((TailnetPeer) -> Unit)? = null,
 ) {
@@ -1319,7 +1328,7 @@ internal fun HomeScreen(
                 items(herdrSessions, key = { "herdr:" + it.rowKey }) { session ->
                     NovaGroupedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Row(Modifier.weight(1f).clickable(enabled = !session.busy || session.canClose) { onHerdrSession(session) }.padding(16.dp),
+                            Row(Modifier.weight(1f).clickable(enabled = !session.busy || session.target == null) { onHerdrSession(session) }.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Outlined.Widgets, null, tint = NovaTheme.colors.menuGreen)
                                 Column(Modifier.weight(1f)) {
@@ -1334,7 +1343,11 @@ internal fun HomeScreen(
                                         style = MaterialTheme.typography.labelSmall, color = NovaTheme.colors.textSecondary)
                                 }
                             }
-                            if (session.canClose) {
+                            if (session.target != null) {
+                                IconButton(onClick = { onRemoveHerdrSession(session) }) {
+                                    Icon(Icons.Outlined.Delete, stringResource(R.string.herdr_remove_recent_session, session.sessionName))
+                                }
+                            } else {
                                 IconButton(onClick = { pendingCloseHerdr = session }) {
                                     Icon(Icons.Outlined.Close, stringResource(R.string.herdr_close))
                                 }

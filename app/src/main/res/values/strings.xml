@@ -57,7 +57,8 @@
     <string name="no_other_hosts_visible">No other hosts are currently visible.</string>
     <string name="no_hosts_online">No hosts are currently online.</string>
     <string name="no_tailnet_address">No tailnet address</string>
-    <string name="detached_sessions_empty">Detached SSH sessions will appear here.</string>
+    <string name="detached_sessions_empty">Opened Herdr Core and detached SSH sessions will appear here.</string>
+    <string name="herdr_remove_recent_session">Remove %1$s from Sessions</string>
     <string name="waiting_for_tailnet">Waiting for the embedded tailnet…</string>
     <string name="complete_auth_to_load_hosts">Complete authentication in your browser to load hosts.</string>
     <string name="continue_sign_in">Continue sign-in</string>
