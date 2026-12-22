@@ -311,7 +311,7 @@ private fun CoreRow(
     val status = terminal.status
     val attention = status?.priority == 0
     val colors = NovaTheme.colors
-    val details = listOfNotNull(terminal.id, localHost, terminal.title.takeIf { status == null })
+    val details = listOfNotNull(terminal.directoryName, terminal.id, localHost, terminal.title.takeIf { status == null })
         .distinct().filter { it != terminal.label }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)

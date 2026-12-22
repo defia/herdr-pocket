@@ -21,7 +21,10 @@ private val terminalIdPattern = Regex("t[1-9][0-9bcdfghjkmnpqrstvwxyz]{0,7}")
 internal data class HerdrCoreTerminal(
     val id: String, val label: String, val machineCoreId: String? = null, val title: String? = null,
     val cwd: String? = null, val spaceId: String? = null, val status: HerdrCoreStatus? = null,
-)
+) {
+    val directoryName: String?
+        get() = cwd?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { "/" }
+}
 internal data class HerdrCoreTarget(val coreId: String, val terminalId: String, val machineCoreId: String? = null)
 
 internal data class HerdrCoreStatus(val state: String, val kind: String?, val app: String?, val title: String?, val message: String?) {

@@ -40,6 +40,23 @@ class HerdrCoreInventoryTest {
         assertEquals("t1b", refreshed.reattach(target)!!.terminalId)
     }
 
+    @Test fun displaysRemoteDirectoryNamesOnlyForTheCurrentTerminal() {
+        val payload = inventory("t1", "t2", "t3")
+        val rows = payload.getJSONArray("terminals")
+        rows.getJSONObject(0).put("cwd", "/Users/me/Project Space/")
+        rows.getJSONObject(1).put("cwd", "/")
+        val parsed = HerdrCoreInventory.parse(payload)!!
+        assertEquals(listOf("Project Space", "/", null), parsed.terminals.map { it.directoryName })
+
+        val attached = HerdrState(coreInventory = parsed, coreTarget = parsed.target("t1"))
+        assertEquals("Project Space", attached.coreDirectoryName)
+        assertNull(attached.copy(coreTarget = HerdrCoreTarget("old-core", "t1")).coreDirectoryName)
+        assertNull(attached.copy(coreTarget = parsed.target("t3")).coreDirectoryName)
+
+        rows.getJSONObject(0).put("cwd", "/Users/me/Other")
+        assertEquals("Other", attached.copy(coreInventory = HerdrCoreInventory.parse(payload)).coreDirectoryName)
+    }
+
     @Test fun creationNeedsPermissionAndAConfirmedNewLocalAddress() {
         assertNull(HerdrCoreInventory.parse(inventory(create = false))!!.selection(null))
         val create = HerdrCoreInventory.parse(inventory("t1"))!!.selection(null)!!

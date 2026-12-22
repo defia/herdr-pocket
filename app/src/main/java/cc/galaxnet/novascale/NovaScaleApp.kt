@@ -427,7 +427,8 @@ internal fun NovaScaleApp(
         key(id) {
             val summary by remember(attachment) {
                 attachment.controller.state.map { state -> state.sessionName?.let {
-                    HerdrSessionSummary(id, attachment.hostName, it, state.connected, state.busy, attachment.controller.core)
+                    HerdrSessionSummary(id, attachment.hostName, it, state.connected, state.busy, attachment.controller.core,
+                        directoryName = state.coreDirectoryName)
                 } }.distinctUntilChanged()
             }.collectAsStateWithLifecycle(initialValue = null)
             summary
@@ -1312,7 +1313,9 @@ internal fun HomeScreen(
                                 Icon(Icons.Outlined.Widgets, null, tint = NovaTheme.colors.menuGreen)
                                 Column(Modifier.weight(1f)) {
                                     Text(session.hostName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(stringResource(if (session.core) R.string.herdr_core_title else R.string.herdr_title) + " · " + session.sessionName,
+                                    val contextLabel = session.directoryName
+                                        ?: stringResource(if (session.core) R.string.herdr_core_title else R.string.herdr_title)
+                                    Text(listOf(contextLabel, session.sessionName).distinct().joinToString(" · "),
                                         style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(stringResource(if (session.connected) R.string.herdr_session_running else if (session.busy) R.string.terminal_status_preparing else R.string.herdr_reconnect),
                                         style = MaterialTheme.typography.labelSmall, color = NovaTheme.colors.textSecondary)

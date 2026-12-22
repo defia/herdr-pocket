@@ -281,10 +281,19 @@ internal data class HerdrState(
     val coreInventory: HerdrCoreInventory? = null,
     val coreTarget: HerdrCoreTarget? = null,
     val corePinScope: String = "",
-)
+) {
+    val coreDirectoryName: String?
+        get() {
+            val target = coreTarget ?: return null
+            val inventory = coreInventory ?: return null
+            return inventory.byId[target.terminalId]
+                ?.takeIf { inventory.coreId == target.coreId && it.machineCoreId == target.machineCoreId }
+                ?.directoryName
+        }
+}
 
 internal data class HerdrSessionSummary(val key: String, val hostName: String, val sessionName: String,
-    val connected: Boolean, val busy: Boolean, val core: Boolean = false)
+    val connected: Boolean, val busy: Boolean, val core: Boolean = false, val directoryName: String? = null)
 
 /** One attachment; UI disposal must not call close when retaining a session. */
 internal class HerdrController(

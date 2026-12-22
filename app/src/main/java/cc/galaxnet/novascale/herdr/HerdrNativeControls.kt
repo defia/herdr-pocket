@@ -106,6 +106,7 @@ internal fun HerdrCoreBar(
     onUploadClipboardImage: () -> Unit = {},
     onFind: (() -> Unit)? = null,
     security: SshSecurity? = null,
+    directoryName: String? = null,
 ) {
     val showSecurity = rememberSshSecuritySheet(security, hostName)
     var menu by remember { mutableStateOf(false) }
@@ -128,7 +129,7 @@ internal fun HerdrCoreBar(
                 uploading -> stringResource(R.string.herdr_core_uploading)
                 recovering -> stringResource(R.string.herdr_restoring)
                 busy -> stringResource(R.string.shell_opening)
-                else -> stringResource(R.string.herdr_core_title) + " · " + hostName
+                else -> (directoryName ?: stringResource(R.string.herdr_core_title)) + " · " + hostName
             },
                 style = MaterialTheme.typography.bodySmall, color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

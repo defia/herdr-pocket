@@ -377,6 +377,7 @@ internal fun HerdrScreen(
                         onFind = openFind, security = state.security,
                         onKeyboard = { terminal?.requestTerminalInput(showSoftwareKeyboard = true) },
                         onReconnect = { controller.reconnect(config) },
+                        directoryName = state.coreDirectoryName,
                         onClose = { closeRequested = true })
                 } else HerdrNativeControls(
                     state.navigation, state.recovering || state.actionPending != null, hostName,
